@@ -23,10 +23,7 @@ Parâmetros a ajustar no TP4: `ngram_range` (unigramas e bigramas, para pegar co
 
 ## 3. Alvo do teste adversarial (TP4/TP5)
 
-```
-ALVO_PENTEST_ADVERSARIAL = "A DEFINIR - ainda sem colega/grupo pareado"
-```
+Por falta de nao conseguir adquirir um grupo adversarial o penteste foi realizado contra a nossa propria API em um ambiente laboratorial fechado assumindo um papel de desconhecimento do codigo-fonte da API e considerando uma situacao de gray-box, onde as unicas informacoes disponiveis seriam o IP do alvo, a documentacao exposta em `/docs` e duas contas de usuarios pre cadastradas e contem um ticket valido para cada, dado que a API nao expoem acesso publico para registrar usuarios.
 
-Ainda não existe um colega ou grupo definido para o pentest cruzado. Quando o pareamento for definido, é só trocar o valor acima pela URL da API do colega e passar a URL desta API (ex.: `http://<host>:8010`) para ele.
-
-Nenhum teste adversarial deve ser feito contra um alvo antes de a autorização das duas partes estar registrada aqui.
+VM da API = `192.168.56.102`
+VM do pentest = `192.168.56.101`

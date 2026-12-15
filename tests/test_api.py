@@ -52,7 +52,7 @@ def test_auth_login_success():
     assert response.status_code == 200
     data = response.json()
     assert "access_token" in data
-    assert data["token_type"] == "bearer"
+    assert data["token_type"] == "Bearer"
     assert len(data["access_token"]) > 20
 
 

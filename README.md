@@ -20,8 +20,9 @@ AT/
 ├── requirements.txt
 ├── Miguel_Andrade_PB_TP3.md / .pdf    # entrega (nome + link do repositório)
 ├── data/customer_support_tickets.csv
-├── eda/eda_tp3.ipynb
-├── eda/classificacao_intencoes_tp4.ipynb  # treino do modelo (TP4)
+├── eda/
+│   ├── eda_tp3.ipynb
+│   └── classificacao_intencoes_tp4.ipynb  # treino do modelo (TP4)
 ├── fastapi/
 │   ├── main.py                        # app, CORS, rate limiter, header de segurança
 │   ├── rate_limit.py                  # limiter do slowapi
@@ -32,6 +33,10 @@ AT/
 │   ├── model/intent_classifier.joblib # modelo TF-IDF + LogisticRegression (TP4)
 │   ├── routes/                        # health, auth, predict, classify, tickets
 │   └── security/auth.py               # JWT, bcrypt, usuários via SQLite
+├── pentest/
+│   ├── evidencias/
+│   ├── relatorio-final.md
+│   └── relatorio-final.pdf
 ├── tests/
 │   ├── test_api.py
 │   └── test_security_tp3.py
@@ -75,7 +80,7 @@ A API também chama `populate()` ao subir, então o banco é recriado se o arqui
 
 ```bash
 cd fastapi
-uvicorn main:app --reload --port 8089
+uvicorn main:app --host 127.0.0.1 --port 8089 # ou --host 0.0.0.0
 ```
 
 Swagger em `http://127.0.0.1:8089/docs`.
@@ -101,6 +106,10 @@ São 12 testes. Os de `tests/test_security_tp3.py` cobrem:
 3. campo extra e texto curto demais no `/predict`;
 4. rate limit: a 6ª requisição de login na janela retorna 429;
 5. `/tickets/{id}` e `/auth/me` sem token retornam 401.
+
+## Penteste
+
+Relatorio final do pentest ou auto analise do resultado encontrado pelo pentest pode ser encontrado em `pentest/relatorio-final.md` ou `pentest/relatorio-final.pdf`. Evidencias registradas durante o pentest estam em `pentest/evidencias`.
 
 ## CI
 
@@ -135,7 +144,6 @@ CIA:
 ## Pendências
 
 - O CORS ainda libera qualquer origem (`allow_origins=["*"]`).
-- O alvo do teste adversarial ainda não foi definido (sem colega pareado); ver `others/planejamento_tp3.md`.
 
 ## Entrega
 
