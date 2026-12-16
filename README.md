@@ -37,6 +37,10 @@ AT/
 │   ├── evidencias/
 │   ├── relatorio-final.md
 │   └── relatorio-final.pdf
+├── agente/
+│   ├── agente_classificador.py
+│   ├── demonstracoes/
+│   └── testar_ferramenta_isolada.py
 ├── tests/
 │   ├── test_api.py
 │   └── test_security_tp3.py
@@ -110,6 +114,16 @@ São 12 testes. Os de `tests/test_security_tp3.py` cobrem:
 ## Penteste
 
 Relatorio final do pentest ou auto analise do resultado encontrado pelo pentest pode ser encontrado em `pentest/relatorio-final.md` ou `pentest/relatorio-final.pdf`. Evidencias registradas durante o pentest estam em `pentest/evidencias`.
+
+## Agente
+
+Prints de evidencia das demonstracoes do agente operando nas condicoes pedidas estao em `agente/desmonstracoes/`.
+
+```bash
+cd agente
+python testar_ferramenta_isolada.py   # testa a chamada à API, sem LLM (API precisa estar no ar)
+python agente_classificador.py        # executa as demos de demonstracao do agente
+```
 
 ## CI
 

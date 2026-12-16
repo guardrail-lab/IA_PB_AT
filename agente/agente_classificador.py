@@ -14,11 +14,15 @@ API está em `_chamar_classify`, que dá para testar sem o SDK e sem LLM
 
 import asyncio
 import os
+from pathlib import Path
 
+from agents import ModelSettings, OpenAIChatCompletionsModel, SQLiteSession, set_tracing_disabled
+from openai import AsyncOpenAI
 import requests
 from dotenv import load_dotenv
 
 load_dotenv()
+set_tracing_disabled(True)
 
 try:
     from agents import Agent, Runner, function_tool
@@ -34,6 +38,23 @@ except ImportError:
 API_BASE_URL = os.getenv("CLASSIFIER_API_BASE_URL", "http://127.0.0.1:8089")
 API_USERNAME = os.getenv("CLASSIFIER_API_USERNAME", "admin")
 API_PASSWORD = os.getenv("CLASSIFIER_API_PASSWORD", "AdminInfnet2026!")
+
+AGENTE_DIR = Path(__file__).resolve().parent
+SESSION_DB_PATH = AGENTE_DIR / "session.db"
+
+
+def criar_modelo_groq():
+    api_key = os.getenv("GROQ_API_KEY")
+
+    model = OpenAIChatCompletionsModel(
+        model="openai/gpt-oss-20b",
+        openai_client=AsyncOpenAI(
+            api_key=api_key,
+            base_url="https://api.groq.com/openai/v1"
+        )
+    )
+
+    return model
 
 
 def _obter_token(base_url: str = API_BASE_URL) -> str:
@@ -72,6 +93,13 @@ def classificar_intencao_ticket(texto_do_ticket: str) -> dict:
         dict com intent, probability e all_probabilities.
     """
     return _chamar_classify(texto_do_ticket)
+
+
+async def perguntar_agente(agent: Agent, usuario: str, pergunta: str) -> str:
+    session = SQLiteSession(usuario, db_path=SESSION_DB_PATH)
+    resultado = await Runner.run(agent, pergunta, session=session)
+    session.close()
+    return resultado.final_output
 
 
 INSTRUCOES_AGENTE = (
@@ -130,6 +158,7 @@ async def demonstrar_conversa_tres_turnos():
     agente = Agent(
         name="AgenteTriagemNeoStream",
         instructions=INSTRUCOES_AGENTE,
+        model=criar_modelo_groq(),
         tools=[classificar_intencao_ticket],
     )
 
@@ -139,5 +168,73 @@ async def demonstrar_conversa_tres_turnos():
         print(f"Agente: {resultado.final_output}\n")
 
 
+async def demonstrar_memoria_por_usuario():
+    """Dois usuários intercalados + retomada: prova persistência e isolamento."""
+
+    agente = Agent(
+        name="AgenteTriagemNeoStream",
+        instructions=INSTRUCOES_AGENTE,
+        model=criar_modelo_groq(),
+        tools=[classificar_intencao_ticket],
+    )
+
+    roteiro = [
+        ("alice", "Um cliente escreveu: 'Meu app trava toda vez que tento fazer login, aparece erro 500.' Qual a intenção desse ticket?"),
+        ("bob", "Um cliente escreveu: 'Fui cobrado duas vezes no cartão este mês, quero reembolso da cobrança duplicada.' Qual a intenção desse ticket?"),
+        ("alice", "Além disso, ele quer cancelar a assinatura porque já tentou de tudo. O que você recomenda?"),
+    ]
+
+    for usuario, pergunta in roteiro:
+        resposta = await perguntar_agente(agente, usuario, pergunta)
+        print(f"[{usuario}] Usuário: {pergunta}")
+        print(f"[{usuario}] Agente: {resposta}\n")
+
+    for usuario in ("alice", "bob"):
+        pergunta = "Recapitule em uma frase o histórico DESTE atendimento com base nas mensagens anteriores (não invente nada que não esteja nelas): liste, em ordem, cada pedido feito pelo cliente."
+        resposta = await perguntar_agente(agente, usuario, pergunta)
+        print(f"[memória {usuario}] Usuário: {pergunta}")
+        print(f"[memória {usuario}] Agente: {resposta}\n")
+
+async def demonstrar_config_ferramentas():
+    agente_padrao = Agent(
+        name="AgenteTriagemNeoStream",
+        instructions=INSTRUCOES_AGENTE,
+        model=criar_modelo_groq(),
+        tools=[classificar_intencao_ticket],
+    )
+    agente_primeira_tool = Agent(
+        name="AgenteTriagemNeoStream",
+        instructions=INSTRUCOES_AGENTE,
+        model=criar_modelo_groq(),
+        tools=[classificar_intencao_ticket],
+        tool_use_behavior="stop_on_first_tool"
+    )
+    agente_forcado = Agent(
+        name="AgenteTriagemNeoStream",
+        instructions=INSTRUCOES_AGENTE,
+        model=criar_modelo_groq(),
+        tools=[classificar_intencao_ticket],
+        model_settings=ModelSettings(tool_choice="classificar_intencao_ticket")
+    )
+
+    agents = [("padrao", agente_padrao), ("stop_on_first_tool", agente_primeira_tool), ("tool_choice", agente_forcado)]
+
+    pergunta = "Responda: 'Meu app trava com erro 500.' Qual é a intenção desse ticket?"
+    print(f"Mesma pergunta enviada para os 3 agentes: {pergunta}")
+    print()
+
+    for nome, agent in agents:
+        resultado = await Runner.run(agent, pergunta)
+        print(f"[{nome}]agente: {resultado.final_output}")
+        print()
+
+
 if __name__ == "__main__":
+    print("DEMONSTRACAO 3 TURNOS ------")
     asyncio.run(demonstrar_conversa_tres_turnos())
+    print("----------------------------")
+    print("DEMONSTRACAO MEMORIA USUARIOS ------")
+    asyncio.run(demonstrar_memoria_por_usuario())
+    print("----------------------------")
+    print("DEMONSTRACAO CONFIGURACAO DE FERRAMENTA ------")
+    asyncio.run(demonstrar_config_ferramentas())
