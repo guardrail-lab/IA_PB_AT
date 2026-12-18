@@ -157,7 +157,9 @@ CIA:
 
 ## Pendências
 
-- O CORS ainda libera qualquer origem (`allow_origins=["*"]`).
+- ~~O CORS ainda libera qualquer origem (`allow_origins=["*"]`).~~ Corrigido: allowlist
+  explícita via `ALLOWED_ORIGINS` (ver `.env.example`), métodos e headers restritos ao
+  necessário. 12/12 testes continuam passando.
 
 ## Entrega
 
